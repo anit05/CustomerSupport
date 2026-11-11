@@ -1,3 +1,4 @@
+using CustomerSupport.API.Azure;
 using CustomerSupport.API.Extensions;
 using CustomerSupport.Application.Extensions;
 using CustomerSupport.Infrastructure.Extensions;
@@ -45,7 +46,7 @@ namespace CustomerSupport.API
       builder.Services.AddGlobalExceptionHandling();
 
       builder.Services.AddApplicationServices();
-
+      builder.Services.AddHttpClient<AzureOpenAIDemoService>();
       // Configure JWT Bearer Authentication.
       // This method reads JWT settings from configuration and registers:
       // - JWT Bearer authentication
