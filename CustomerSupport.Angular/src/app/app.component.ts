@@ -31,6 +31,8 @@ export class AppComponent {
   resourceLinks(): NavLink[] { return [
     { title: 'Help articles', path: '/knowledge-base', icon: 'bi-journal-bookmark' },
     { title: 'FAQs', path: '/faqs', icon: 'bi-patch-question' },
+    { title: 'AI Conversations', path: '/ai/conversations', icon: 'bi-chat-dots' },
+    { title: 'AI Memory', path: '/ai/memory', icon: 'bi-journal-check' },
     { title: 'My account', path: '/account', icon: 'bi-person-circle' }
   ]; }
   roleLabel(): string { return this.auth.role() === 'SupportExecutive' ? 'Support Executive' : (this.auth.role() ?? 'User'); }

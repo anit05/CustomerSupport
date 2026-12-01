@@ -27,6 +27,10 @@ export class ApiClientService {
   delete<T>(path: string): Observable<T> {
     return this.http.delete<ApiResponse<T>>(this.url(path)).pipe(map(result => this.unwrap(result)));
   }
+  // For DELETE endpoints returning HTTP 204 No Content (not ApiResponse<T>).
+  deleteNoContent(path: string): Observable<void> {
+    return this.http.delete<void>(this.url(path));
+  }
   download(path: string): Observable<HttpResponse<Blob>> {
     return this.http.get(this.url(path), { responseType: 'blob', observe: 'response' });
   }

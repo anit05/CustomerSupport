@@ -1,0 +1,213 @@
+@model AIConversationsPage
+@{
+    ViewData["Title"] = "AI Conversations";
+    Guid? selectedId = Model.SelectedConversationId;
+}
+
+<div class="ai-page ai-conversations-page">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <div class="ai-eyebrow mb-2"><i class="bi bi-stars me-2"></i>AI SUPPORT WORKSPACE</div>
+            <h1 class="h2 fw-bold mb-1">Conversations</h1>
+            <p class="text-secondary mb-0">A continuous conversation, powered by your selected AI provider.</p>
+        </div>
+        <a class="btn btn-outline-primary rounded-pill px-3" href="/ai/memory">
+            <i class="bi bi-bookmark-heart me-2"></i>Saved memory
+        </a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.LoadError))
+    {
+        <div class="alert alert-warning d-flex gap-2 align-items-start" role="alert">
+            <i class="bi bi-exclamation-triangle mt-1"></i>
+            <div><strong>Unable to load conversation data.</strong><div>@Model.LoadError</div></div>
+        </div>
+    }
+    <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+
+    <div class="ai-chat-layout shadow-sm">
+        <aside class="ai-conversation-sidebar" aria-label="Your AI conversations">
+            <div class="ai-sidebar-head">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <div>
+                        <h2 class="h6 fw-bold mb-0">Your conversations</h2>
+                        <span class="small text-secondary">All saved sessions</span>
+                    </div>
+                    <span class="ai-count">@Model.Conversations.Count</span>
+                </div>
+                <form action="/ai/conversations/create" method="post" class="ai-new-form">
+                    @Html.AntiForgeryToken()
+                    <label for="newConversationTitle" class="visually-hidden">New conversation title</label>
+                    <input id="newConversationTitle" type="text" name="Title" maxlength="150"
+                           class="form-control form-control-sm ai-title-input"
+                           placeholder="Conversation title (optional)" />
+                    <button class="btn btn-primary w-100 rounded-3 mt-2" type="submit">
+                        <i class="bi bi-plus-lg me-2"></i>New conversation
+                    </button>
+                </form>
+            </div>
+
+            <div class="ai-conversation-list">
+                @if (Model.Conversations.Count == 0)
+                {
+                    <div class="ai-side-empty">
+                        <i class="bi bi-chat-square-dots"></i>
+                        <p class="fw-semibold mb-1">No conversations yet</p>
+                        <p class="text-secondary small mb-0">Create a session to start chatting.</p>
+                    </div>
+                }
+                else
+                {
+                    @foreach (AIConversationSession conversation in Model.Conversations)
+                    {
+                        bool isActive = selectedId == conversation.ConversationId;
+                        <a href="/ai/conversations/@conversation.ConversationId"
+                           class="ai-conversation-link @(isActive ? "selected" : "")"
+                           aria-current="@(isActive ? "page" : null)">
+                            <span class="ai-conversation-icon"><i class="bi bi-chat-text"></i></span>
+                            <span class="ai-conversation-info">
+                                <span class="ai-conversation-title">@conversation.Title</span>
+                                <span class="ai-conversation-date">
+                                    <i class="bi bi-clock me-1"></i>
+                                    @conversation.LastActivityAtUtc.ToLocalTime().ToString("dd MMM yyyy, h:mm tt")
+                                </span>
+                            </span>
+                            @if (isActive)
+                            {
+                                <i class="bi bi-chevron-right ai-active-indicator" aria-hidden="true"></i>
+                            }
+                        </a>
+                    }
+                }
+            </div>
+            <div class="ai-sidebar-footer"><i class="bi bi-shield-lock me-2"></i>Sessions are private to your account.</div>
+        </aside>
+
+        <section class="ai-chat-panel" aria-label="Selected conversation">
+            @if (selectedId.HasValue)
+            {
+                <div class="ai-chat-header">
+                    <div class="d-flex align-items-center gap-3 min-w-0">
+                        <span class="ai-assistant-avatar"><i class="bi bi-stars"></i></span>
+                        <div class="min-w-0">
+                            <h2 class="h6 fw-bold text-truncate mb-1">@Model.SelectedTitle</h2>
+                            <p class="text-secondary small mb-0">Conversation history saved in your Customer Support API</p>
+                        </div>
+                    </div>
+                    <form method="post" action="/ai/conversations/@selectedId.Value/delete"
+                          onsubmit="return confirm('Delete this conversation and all of its messages? This cannot be undone.');">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-light border text-danger btn-sm rounded-3" title="Delete conversation">
+                            <i class="bi bi-trash me-sm-1"></i><span class="d-none d-sm-inline">Delete</span>
+                        </button>
+                    </form>
+                </div>
+
+                <div class="ai-chat-history" id="aiChatHistory" role="log" aria-label="Conversation history">
+                    @if (Model.Messages.Count == 0)
+                    {
+                        <div class="ai-chat-welcome">
+                            <span class="ai-welcome-icon"><i class="bi bi-chat-heart"></i></span>
+                            <h3 class="h5 fw-bold mt-3">How can I help today?</h3>
+                            <p class="text-secondary mb-0">Explain your support issue. You can ask follow-up questions in the same conversation.</p>
+                            <div class="ai-prompt-suggestion">Example: My order says “Payment pending,” but my bank was charged.</div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="ai-chat-day-label">Conversation messages</div>
+                        @foreach (AIConversationMessage message in Model.Messages)
+                        {
+                            bool fromUser = string.Equals(message.Role, "user", StringComparison.OrdinalIgnoreCase);
+                            <article class="ai-message @(fromUser ? "user-message" : "assistant-message")">
+                                <span class="ai-message-avatar" aria-hidden="true">
+                                    <i class="bi @(fromUser ? "bi-person" : "bi-stars")"></i>
+                                </span>
+                                <div class="ai-message-body">
+                                    <div class="ai-message-heading">
+                                        <strong>@(fromUser ? "You" : "AI assistant")</strong>
+                                        <span>@message.CreatedAt.ToLocalTime().ToString("h:mm tt")</span>
+                                    </div>
+                                    <div class="ai-message-content">@message.Content</div>
+                                </div>
+                            </article>
+                        }
+                    }
+                </div>
+
+                <div class="ai-chat-composer">
+                    <form method="post" action="/ai/conversations/@selectedId.Value/messages"
+                          data-stream-url="/ai/conversations/@selectedId.Value/stream"
+                          id="aiChatForm">
+                        @Html.AntiForgeryToken()
+                        <label for="aiMessage" class="visually-hidden">Type a message</label>
+                        <textarea class="form-control ai-message-input" id="aiMessage" name="Message"
+                                  rows="3" maxlength="4000" minlength="2" required
+                                  placeholder="Write your message or ask a follow-up question...">@Model.DraftMessage</textarea>
+                        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mt-2">
+                            <span class="text-secondary ai-composer-help"><i class="bi bi-info-circle me-1"></i>Responses are AI-generated; verify important details.</span>
+                            <div class="d-flex gap-2 flex-wrap align-items-center">
+                                <button class="btn btn-outline-danger rounded-3 d-none" type="button"
+                                        id="aiChatCancelStreamButton">
+                                    <i class="bi bi-x-circle me-1"></i>Cancel stream
+                                </button>
+                                <button class="btn btn-outline-primary rounded-3" type="button"
+                                        id="aiChatStreamButton">
+                                    <i class="bi bi-broadcast me-1"></i>Stream response
+                                </button>
+                                <button class="btn btn-primary rounded-3 px-4" type="submit" id="aiChatSendButton">
+                                    <i class="bi bi-send me-2"></i><span>Send message</span>
+                                </button>
+                            </div>
+                        </div>
+                        <div id="aiStreamStatus" class="small text-secondary mt-2"
+                             role="status" aria-live="polite"></div>
+                    </form>
+                </div>
+            }
+            else
+            {
+                <div class="ai-no-selection">
+                    <span class="ai-welcome-icon"><i class="bi bi-chat-square-text"></i></span>
+                    <h2 class="h4 fw-bold mt-4">Start a helpful conversation</h2>
+                    <p class="text-secondary">Create a conversation on the left. Your support questions and AI replies will be saved to your existing SQL Server database through the Web API.</p>
+                    <p class="small text-secondary mb-0"><i class="bi bi-lock me-1"></i>Only your signed-in account can access its sessions.</p>
+                </div>
+            }
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const history = document.getElementById('aiChatHistory');
+            if (history) history.scrollTop = history.scrollHeight;
+
+            const form = document.getElementById('aiChatForm');
+            const box = document.getElementById('aiMessage');
+            const button = document.getElementById('aiChatSendButton');
+            if (!form || !box || !button) return;
+
+            box.addEventListener('keydown', event => {
+                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+                    event.preventDefault();
+                    if (form.dataset.streaming !== 'true') form.requestSubmit();
+                }
+            });
+            form.addEventListener('submit', event => {
+                // Normal sending is unavailable while an SSE request is active.
+                if (form.dataset.streaming === 'true') {
+                    event.preventDefault();
+                    return;
+                }
+                if (!form.checkValidity()) return;
+                button.disabled = true;
+                const streamButton = document.getElementById('aiChatStreamButton');
+                if (streamButton) streamButton.disabled = true;
+                button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Generating reply...';
+            });
+        })();
+    </script>
+    <script src="~/js/ai-conversation-streaming.js" asp-append-version="true"></script>
+}

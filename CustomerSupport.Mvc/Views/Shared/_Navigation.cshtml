@@ -61,6 +61,16 @@
         </a>
     }
 
+    <p class="text-uppercase text-white-50 small fw-bold mt-3 mb-1 px-3">AI assistant</p>
+    <a href="/ai/conversations"
+       class="nav-link d-flex align-items-center gap-3 px-3 py-3 rounded-3 @(path.StartsWith("/ai/conversations", StringComparison.OrdinalIgnoreCase) ? "active shadow-sm" : "text-white")">
+        <i class="bi bi-chat-square-text fs-5" aria-hidden="true"></i>Conversations
+    </a>
+    <a href="/ai/memory"
+       class="nav-link d-flex align-items-center gap-3 px-3 py-3 rounded-3 @(path.StartsWith("/ai/memory", StringComparison.OrdinalIgnoreCase) ? "active shadow-sm" : "text-white")">
+        <i class="bi bi-bookmark-heart fs-5" aria-hidden="true"></i>Saved memory
+    </a>
+
     <p class="text-uppercase text-white-50 small fw-bold mt-3 mb-1 px-3">Resources</p>
     <a href="/knowledge-base"
        class="nav-link d-flex align-items-center gap-3 px-3 py-3 rounded-3 @(path == "/knowledge-base" ? "active shadow-sm" : "text-white")">

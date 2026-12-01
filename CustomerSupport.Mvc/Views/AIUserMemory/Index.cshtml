@@ -1,0 +1,182 @@
+@model AIUserMemoryPage
+@{
+    ViewData["Title"] = "Saved AI Memory";
+    int allowedCount = Model.Memories.Count(x => x.AllowInChat && (!x.ExpiresAtUtc.HasValue || x.ExpiresAtUtc > DateTime.UtcNow));
+}
+
+<div class="ai-page ai-memory-page">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+        <div>
+            <div class="ai-eyebrow mb-2"><i class="bi bi-bookmark-heart me-2"></i>PERSONALIZATION CONTROLS</div>
+            <h1 class="h2 fw-bold mb-1">Saved memory</h1>
+            <p class="text-secondary mb-0">Keep useful preferences separate from conversation history, and decide whether AI can use them.</p>
+        </div>
+        <a href="/ai/conversations" class="btn btn-outline-primary rounded-pill px-3">
+            <i class="bi bi-arrow-left me-2"></i>Back to conversations
+        </a>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(Model.LoadError))
+    {
+        <div class="alert alert-warning" role="alert"><i class="bi bi-exclamation-triangle me-2"></i>@Model.LoadError</div>
+    }
+    <div asp-validation-summary="All" class="text-danger small mb-3"></div>
+
+    <div class="row g-4">
+        <div class="col-xl-4">
+            <section class="card border-0 shadow-sm ai-memory-editor">
+                <div class="card-body p-4">
+                    <span class="ai-editor-icon"><i class="bi bi-plus-square-dotted"></i></span>
+                    <h2 class="h5 fw-bold mt-3 mb-1" id="aiMemoryFormTitle">Add a preference</h2>
+                    <p class="text-secondary small mb-4">Save clear preferences, such as how you want answers written. Avoid passwords, payment information, or other sensitive details.</p>
+                    <form action="/ai/memory/save" method="post" id="aiMemoryForm">
+                        @Html.AntiForgeryToken()
+                        <div class="mb-3">
+                            <label asp-for="Editor.MemoryKey" class="form-label fw-semibold">Preference key</label>
+                            <input asp-for="Editor.MemoryKey" class="form-control rounded-3"
+                                   maxlength="80" placeholder="preferred_language" />
+                            <span asp-validation-for="Editor.MemoryKey" class="text-danger small"></span>
+                            <div class="form-text">Use a short descriptive key, for example preferred_language.</div>
+                        </div>
+                        <div class="mb-3">
+                            <label asp-for="Editor.MemoryValue" class="form-label fw-semibold">Preference details</label>
+                            <textarea asp-for="Editor.MemoryValue" class="form-control rounded-3"
+                                      rows="4" maxlength="1000"
+                                      placeholder="Use clear, simple English in explanations."></textarea>
+                            <span asp-validation-for="Editor.MemoryValue" class="text-danger small"></span>
+                        </div>
+                        <div class="ai-consent-option mb-4">
+                            <div class="form-check form-switch mb-1">
+                                <input asp-for="Editor.AllowInChat" class="form-check-input" />
+                                <label asp-for="Editor.AllowInChat" class="form-check-label fw-semibold">Allow use in AI conversations</label>
+                            </div>
+                            <p class="text-secondary small mb-0">Turn this on only when you want this saved preference included in future model requests.</p>
+                        </div>
+                        <button type="submit" class="btn btn-primary rounded-3 w-100 py-2">
+                            <i class="bi bi-floppy me-2"></i>Save preference
+                        </button>
+                        <button type="button" id="aiMemoryReset" class="btn btn-link text-secondary text-decoration-none w-100 mt-2">Clear form</button>
+                    </form>
+                </div>
+            </section>
+            <div class="ai-privacy-note mt-3">
+                <i class="bi bi-shield-check"></i>
+                <div><strong>You're in control.</strong><p class="mb-0">Preferences are saved only when you choose. You can edit or delete them anytime. This API sets a 90-day expiry on saved preferences.</p></div>
+            </div>
+        </div>
+
+        <div class="col-xl-8">
+            <div class="row g-3 mb-4">
+                <div class="col-sm-6">
+                    <div class="ai-stat-card">
+                        <span class="ai-stat-label">Saved preferences</span>
+                        <span class="ai-stat-value">@Model.Memories.Count</span>
+                        <i class="bi bi-collection ai-stat-icon"></i>
+                    </div>
+                </div>
+                <div class="col-sm-6">
+                    <div class="ai-stat-card">
+                        <span class="ai-stat-label">Enabled for conversations</span>
+                        <span class="ai-stat-value">@allowedCount</span>
+                        <i class="bi bi-chat-heart ai-stat-icon"></i>
+                    </div>
+                </div>
+            </div>
+
+            <section class="card border-0 shadow-sm ai-memory-list-card">
+                <div class="card-body p-4">
+                    <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+                        <div>
+                            <h2 class="h5 fw-bold mb-1">Your saved preferences</h2>
+                            <p class="small text-secondary mb-0">Stored in the existing Customer Support database through the Web API.</p>
+                        </div>
+                    </div>
+                    @if (Model.Memories.Count == 0)
+                    {
+                        <div class="ai-memory-empty text-center">
+                            <span class="ai-welcome-icon"><i class="bi bi-bookmark-plus"></i></span>
+                            <h3 class="h6 fw-bold mt-3">Nothing saved yet</h3>
+                            <p class="text-secondary mb-0">Add a preference using the form to personalize future conversations.</p>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="d-flex flex-column gap-3">
+                            @foreach (AIUserMemory memory in Model.Memories)
+                            {
+                                bool active = memory.AllowInChat && (!memory.ExpiresAtUtc.HasValue || memory.ExpiresAtUtc > DateTime.UtcNow);
+                                <article class="ai-memory-item">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                                        <div class="d-flex align-items-center gap-2">
+                                            <span class="ai-memory-small-icon"><i class="bi bi-bookmark-check"></i></span>
+                                            <h3 class="h6 fw-bold mb-0 text-break">@memory.MemoryKey</h3>
+                                        </div>
+                                        <span class="badge rounded-pill @(active ? "text-bg-success" : "text-bg-light border text-secondary")">
+                                            <i class="bi @(active ? "bi-check-circle" : "bi-pause-circle") me-1"></i>
+                                            @(active ? "Used in chats" : "Not used in chats")
+                                        </span>
+                                    </div>
+                                    <p class="ai-memory-value mb-2">@memory.MemoryValue</p>
+                                    <div class="d-flex justify-content-between align-items-end flex-wrap gap-2">
+                                        <small class="text-secondary">
+                                            <i class="bi bi-calendar2 me-1"></i>
+                                            Expires @(memory.ExpiresAtUtc?.ToLocalTime().ToString("dd MMM yyyy") ?? "not specified")
+                                        </small>
+                                        <div class="d-flex gap-2 align-items-center">
+                                            <button type="button" class="btn btn-outline-primary btn-sm rounded-3 ai-memory-edit"
+                                                    data-memory-key="@memory.MemoryKey"
+                                                    data-memory-value="@memory.MemoryValue"
+                                                    data-allow="@(memory.AllowInChat ? "true" : "false")">
+                                                <i class="bi bi-pencil-square me-1"></i>Edit
+                                            </button>
+                                            <form action="/ai/memory/delete" method="post"
+                                                  onsubmit="return confirm('Delete this saved preference?');">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="key" value="@memory.MemoryKey" />
+                                                <button type="submit" class="btn btn-outline-danger btn-sm rounded-3"><i class="bi bi-trash me-1"></i>Delete</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </article>
+                            }
+                        </div>
+                    }
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        (() => {
+            const key = document.getElementById('Editor_MemoryKey');
+            const value = document.getElementById('Editor_MemoryValue');
+            const allow = document.getElementById('Editor_AllowInChat');
+            const title = document.getElementById('aiMemoryFormTitle');
+            const form = document.getElementById('aiMemoryForm');
+            if (!key || !value || !allow || !title || !form) return;
+
+            document.querySelectorAll('.ai-memory-edit').forEach(button => {
+                button.addEventListener('click', () => {
+                    key.value = button.dataset.memoryKey || '';
+                    value.value = button.dataset.memoryValue || '';
+                    allow.checked = button.dataset.allow === 'true';
+                    key.readOnly = true;
+                    title.textContent = 'Edit saved preference';
+                    form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    value.focus();
+                });
+            });
+            document.getElementById('aiMemoryReset')?.addEventListener('click', () => {
+                form.reset();
+                key.readOnly = false;
+                key.value = '';
+                value.value = '';
+                allow.checked = false;
+                title.textContent = 'Add a preference';
+                key.focus();
+            });
+        })();
+    </script>
+}
