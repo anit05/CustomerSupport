@@ -1,5 +1,6 @@
 using CustomerSupport.API.Azure;
 using CustomerSupport.API.Extensions;
+using CustomerSupport.API.FoundryClaude;
 using CustomerSupport.Application.Extensions;
 using CustomerSupport.Infrastructure.Extensions;
 using Serilog;
@@ -47,6 +48,10 @@ namespace CustomerSupport.API
 
       builder.Services.AddApplicationServices();
       builder.Services.AddHttpClient<AzureOpenAIDemoService>();
+      // Typed HttpClient for the direct Claude Messages API demonstration.
+      builder.Services.AddHttpClient<FoundryClaudeDemoService>();
+
+
       // Configure JWT Bearer Authentication.
       // This method reads JWT settings from configuration and registers:
       // - JWT Bearer authentication

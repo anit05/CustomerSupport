@@ -1,4 +1,5 @@
-﻿using Azure;
+﻿using Anthropic.Foundry;
+using Azure;
 using Azure.AI.OpenAI;
 using CustomerSupport.Application.Configurations;
 using CustomerSupport.Application.Interfaces.Services;
@@ -28,8 +29,8 @@ namespace CustomerSupport.Infrastructure.Extensions
 
           // Only OpenAI and Ollama are currently supported.
           .Validate(
-              x => x.Provider is "OpenAI" or "Ollama" or "AzureOpenAI",
-              "AI:Provider must be OpenAI, Ollama, or AzureOpenAI.")
+              x => x.Provider is "OpenAI" or "Ollama" or "AzureOpenAI" or "FoundryClaude",
+              "AI:Provider must be OpenAI, Ollama, AzureOpenAI or FoundryClaude.")
 
           // Maximum number of tokens the AI can generate.
           .Validate(
@@ -56,6 +57,9 @@ namespace CustomerSupport.Infrastructure.Extensions
       // AzureOpenAISettings contains the Azure OpenAI key, Deployment, and endpoint.
       services.Configure<AzureOpenAISettings>(
           configuration.GetSection(AzureOpenAISettings.SectionName));
+
+      services.Configure<FoundryClaudeSettings>(
+          configuration.GetSection(FoundryClaudeSettings.SectionName));
 
       // STEP 3: Read the selected provider from appsettings.json.
       // Use OpenAI as the default when no provider is specified.
@@ -115,6 +119,22 @@ namespace CustomerSupport.Infrastructure.Extensions
           throw new InvalidOperationException(
               "Configure AzureOpenAI:Endpoint, AzureOpenAI:Deployment " +
               "and AzureOpenAI:ApiKey.");
+        }
+      }
+      else if (selectedProvider == "FoundryClaude")
+      {
+        // The official SDK needs resource name, deployment, and key.
+        string? resource = configuration["FoundryClaude:ResourceName"];
+        string? deployment = configuration["FoundryClaude:Deployment"];
+        string? apiKey = configuration["FoundryClaude:ApiKey"];
+
+        if (string.IsNullOrWhiteSpace(resource) ||
+            string.IsNullOrWhiteSpace(deployment) ||
+            string.IsNullOrWhiteSpace(apiKey))
+        {
+          throw new InvalidOperationException(
+              "Configure FoundryClaude:ResourceName, " +
+              "FoundryClaude:Deployment and FoundryClaude:ApiKey.");
         }
       }
 
@@ -188,7 +208,31 @@ namespace CustomerSupport.Infrastructure.Extensions
           });
 
 
-      // STEP 8: Register the service that selects the AI provider.
+      // STEP 8: Add the Microsoft Foundry Claude registration.
+      services.AddKeyedSingleton<IChatClient>(
+          "FoundryClaude",
+          (provider, key) =>
+          {
+            // Read Claude-specific settings from DI.
+            FoundryClaudeSettings settings = provider
+                      .GetRequiredService<IOptions<FoundryClaudeSettings>>()
+                      .Value;
+
+            // Authenticate against our Foundry resource using its key.
+            // ResourceName must be the Foundry parent resource name.
+            var credentials = new AnthropicFoundryApiKeyCredentials(
+                      settings.ApiKey,
+                      settings.ResourceName);
+
+            // The SDK handles Claude's Anthropic Messages protocol.
+            var claudeClient = new AnthropicFoundryClient(credentials);
+
+            // Adapt the deployed Claude model to IChatClient.
+            // Use the deployment NAME.
+            return claudeClient.AsIChatClient(settings.Deployment);
+          });
+
+      // STEP 9: Register the service that selects the AI provider.
       // AIChatClientProvider retrieves the matching keyed IChatClient
       // based on the AI:Provider setting in appsettings.json.
       services.AddScoped<IAIChatClientProvider, AIChatClientProvider>();

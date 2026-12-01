@@ -22,6 +22,9 @@ namespace CustomerSupport.Application.Extensions
 
       // One AI coordinator replaces the earlier experimental services.
       services.AddScoped<ITicketAIService, TicketAIService>();
+      // Add beside the existing ITicketAIService registration.
+      services.AddScoped<IAIConversationService, AIConversationService>();
+      services.AddScoped<IAIUserMemoryService, AIUserMemoryService>();
 
       return services;
     }
