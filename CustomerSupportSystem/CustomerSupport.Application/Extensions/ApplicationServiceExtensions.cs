@@ -25,6 +25,19 @@ namespace CustomerSupport.Application.Extensions
       // Add beside the existing ITicketAIService registration.
       services.AddScoped<IAIConversationService, AIConversationService>();
       services.AddScoped<IAIUserMemoryService, AIUserMemoryService>();
+      // Register the service for streaming AI replies
+      services.AddScoped<IAIConversationStreamingService, AIConversationStreamingService>();
+      // Register the ticket tools that call our existing
+      // ITicketService for database operations.
+      services.AddScoped<IAITicketReadTools, AITicketReadTools>();
+
+      // Register the common factory responsible for:
+      // 1. Creating the AI ticket function definitions.
+      // 2. Configuring automatic function invocation.
+      //
+      // Both AIConversationService and AIConversationStreamingService
+      // will receive this factory through constructor injection.
+      services.AddScoped<AITicketToolFactory>();
 
       return services;
     }
