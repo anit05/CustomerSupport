@@ -91,6 +91,13 @@ namespace CustomerSupport.Mvc.Services
                     }
                 }
 
+                // Chapter 5.1 DELETE endpoints correctly return HTTP 204 with no body.
+                // Treat No Content as success rather than requiring an ApiResponse envelope.
+                if (response.StatusCode == HttpStatusCode.NoContent)
+                {
+                    return new ApiResult<T>(true, default, "Request completed.", 204);
+                }
+
                 if (response.IsSuccessStatusCode &&
                     envelope?.Success == true)
                 {
@@ -132,13 +139,34 @@ namespace CustomerSupport.Mvc.Services
             }
         }
 
+        // Starts a streaming POST. ResponseHeadersRead avoids buffering
+        // the AI-generated SSE response before returning it to MVC.
+        // Reuse the same JWT and refresh-token rotation as other API calls.
+        public async Task<HttpResponseMessage> SendStreamingAsync(
+            string path, object payload, CancellationToken ct = default)
+        {
+            HttpResponseMessage response = await SendCore(
+                HttpMethod.Post, path, payload, true, ct,
+                streamResponse: true);
+
+            if (response.StatusCode == HttpStatusCode.Unauthorized)
+            {
+                // The existing MVC authentication filter handles logout.
+                MarkAuthenticationFailure();
+            }
+
+            // The MVC controller owns and disposes this live response.
+            return response;
+        }
+
         // Send the request and retry once when token refresh succeeds.
         private async Task<HttpResponseMessage> SendCore(
             HttpMethod method,
             string path,
             object? payload,
             bool authenticated,
-            CancellationToken ct)
+            CancellationToken ct,
+            bool streamResponse = false)
         {
             if (authenticated)
             {
@@ -152,7 +180,8 @@ namespace CustomerSupport.Mvc.Services
                 path,
                 payload,
                 authenticated,
-                ct);
+                ct,
+                streamResponse);
 
             // Anonymous calls do not require token refresh.
             if (!authenticated ||
@@ -172,7 +201,8 @@ namespace CustomerSupport.Mvc.Services
                     path,
                     payload,
                     authenticated,
-                    ct);
+                    ct,
+                    streamResponse);
             }
 
             // Refresh failed or no Refresh Token exists.
@@ -187,7 +217,8 @@ namespace CustomerSupport.Mvc.Services
             string path,
             object? payload,
             bool authenticated,
-            CancellationToken ct)
+            CancellationToken ct,
+            bool streamResponse)
         {
             var http = _clients.CreateClient(
                 "CustomerSupportApi");
@@ -203,6 +234,13 @@ namespace CustomerSupport.Mvc.Services
                     options: Json);
             }
 
+            if (streamResponse)
+            {
+                // Request SSE rather than the usual JSON response.
+                request.Headers.Accept.Add(
+                    new MediaTypeWithQualityHeaderValue("text/event-stream"));
+            }
+
             if (authenticated &&
                 Session.GetString("Api.Access") is
                 { Length: > 0 } accessToken)
@@ -215,7 +253,9 @@ namespace CustomerSupport.Mvc.Services
 
             return await http.SendAsync(
                 request,
-                HttpCompletionOption.ResponseContentRead,
+                streamResponse
+                    ? HttpCompletionOption.ResponseHeadersRead
+                    : HttpCompletionOption.ResponseContentRead,
                 ct);
         }
 
@@ -416,6 +456,13 @@ namespace CustomerSupport.Mvc.Services
                     .ReadFromJsonAsync<ApiResponse<T>>(
                         Json,
                         ct);
+
+                // Chapter 5.1 DELETE endpoints correctly return HTTP 204 with no body.
+                // Treat No Content as success rather than requiring an ApiResponse envelope.
+                if (response.StatusCode == HttpStatusCode.NoContent)
+                {
+                    return new ApiResult<T>(true, default, "Request completed.", 204);
+                }
 
                 if (response.IsSuccessStatusCode &&
                     envelope?.Success == true)

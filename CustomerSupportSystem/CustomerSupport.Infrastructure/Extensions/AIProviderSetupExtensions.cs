@@ -1,4 +1,7 @@
-﻿using CustomerSupport.Application.Configurations;
+﻿using Anthropic.Foundry;
+using Azure;
+using Azure.AI.OpenAI;
+using CustomerSupport.Application.Configurations;
 using CustomerSupport.Application.Interfaces.Services;
 using CustomerSupport.Infrastructure.Configurations;
 using CustomerSupport.Infrastructure.Services;
@@ -26,8 +29,8 @@ namespace CustomerSupport.Infrastructure.Extensions
 
           // Only OpenAI and Ollama are currently supported.
           .Validate(
-              x => x.Provider is "OpenAI" or "Ollama",
-              "AI:Provider must be OpenAI or Ollama.")
+              x => x.Provider is "OpenAI" or "Ollama" or "AzureOpenAI" or "FoundryClaude",
+              "AI:Provider must be OpenAI, Ollama, AzureOpenAI or FoundryClaude.")
 
           // Maximum number of tokens the AI can generate.
           .Validate(
@@ -48,8 +51,15 @@ namespace CustomerSupport.Infrastructure.Extensions
           configuration.GetSection(OpenAISettings.SectionName));
 
       // OllamaSettings contains the local API URL and model name.
-      //services.Configure<OllamaSettings>(
-      //    configuration.GetSection("Ollama"));
+      services.Configure<OllamaSettings>(
+          configuration.GetSection("Ollama"));
+
+      // AzureOpenAISettings contains the Azure OpenAI key, Deployment, and endpoint.
+      services.Configure<AzureOpenAISettings>(
+          configuration.GetSection(AzureOpenAISettings.SectionName));
+
+      services.Configure<FoundryClaudeSettings>(
+          configuration.GetSection(FoundryClaudeSettings.SectionName));
 
       // STEP 3: Read the selected provider from appsettings.json.
       // Use OpenAI as the default when no provider is specified.
@@ -87,6 +97,47 @@ namespace CustomerSupport.Infrastructure.Extensions
         }
       }
 
+      else if (selectedProvider == "AzureOpenAI")
+      {
+        // AzureOpenAI requires an Endpoint, Deployment, and API key,.
+        string? endpoint = configuration["AzureOpenAI:Endpoint"];
+        string? deployment = configuration["AzureOpenAI:Deployment"];
+        string? apiKey = configuration["AzureOpenAI:ApiKey"];
+
+        // Check whether endpoint contains a Valid URL.
+        bool validEndpoint = Uri.TryCreate(
+            endpoint,
+            UriKind.Absolute,
+            out Uri? uri) &&
+            uri.Scheme == Uri.UriSchemeHttps;
+
+        // A valid API address, Deployment, and API key are required.
+        if (!validEndpoint ||
+            string.IsNullOrWhiteSpace(deployment) ||
+            string.IsNullOrWhiteSpace(apiKey))
+        {
+          throw new InvalidOperationException(
+              "Configure AzureOpenAI:Endpoint, AzureOpenAI:Deployment " +
+              "and AzureOpenAI:ApiKey.");
+        }
+      }
+      else if (selectedProvider == "FoundryClaude")
+      {
+        // The official SDK needs resource name, deployment, and key.
+        string? resource = configuration["FoundryClaude:ResourceName"];
+        string? deployment = configuration["FoundryClaude:Deployment"];
+        string? apiKey = configuration["FoundryClaude:ApiKey"];
+
+        if (string.IsNullOrWhiteSpace(resource) ||
+            string.IsNullOrWhiteSpace(deployment) ||
+            string.IsNullOrWhiteSpace(apiKey))
+        {
+          throw new InvalidOperationException(
+              "Configure FoundryClaude:ResourceName, " +
+              "FoundryClaude:Deployment and FoundryClaude:ApiKey.");
+        }
+      }
+
       // STEP 5: Register the OpenAI implementation of IChatClient.
       // "OpenAI" is the key used to identify this registration.
       services.AddKeyedSingleton<IChatClient>(
@@ -114,25 +165,74 @@ namespace CustomerSupport.Infrastructure.Extensions
             return chatClient;
           });
 
+
       // STEP 6: Register the Ollama implementation of IChatClient.
       // "Ollama" is the key used to identify this registration.
-      //services.AddKeyedSingleton<IChatClient>(
-      //    "Ollama",
-      //    (provider, key) =>
-      //    {
-      //      // Get the Ollama settings from Dependency Injection.
-      //      OllamaSettings settings = provider
-      //                .GetRequiredService<IOptions<OllamaSettings>>()
-      //                .Value;
+      services.AddKeyedSingleton<IChatClient>(
+          "Ollama",
+          (provider, key) =>
+          {
+            // Get the Ollama settings from Dependency Injection.
+            OllamaSettings settings = provider
+                      .GetRequiredService<IOptions<OllamaSettings>>()
+                      .Value;
 
-      //      // Create an Ollama client using its API URL and model name.
-      //      // OllamaSharp provides an implementation of IChatClient.
-      //      return new OllamaApiClient(
-      //                new Uri(settings.BaseUrl),
-      //                settings.Model);
-      //    });
+            // Create an Ollama client using its API URL and model name.
+            // OllamaSharp provides an implementation of IChatClient.
+            return new OllamaApiClient(
+                      new Uri(settings.BaseUrl),
+                      settings.Model);
+          });
 
-      // STEP 7: Register the service that selects the AI provider.
+
+      // STEP 7: Add Azure OpenAI using its deployed GPT-4o model.
+      // "AzureOpenAI" is the key used to identify this registration.
+      services.AddKeyedSingleton<IChatClient>(
+          "AzureOpenAI",
+          (provider, key) =>
+          {
+            // Get the Azure OpenAI settings from Dependency Injection.
+            AzureOpenAISettings settings = provider
+                      .GetRequiredService<IOptions<AzureOpenAISettings>>()
+                      .Value;
+
+            // Create AzureOpenAI client using its API endpoin and api key.
+            // OllamaSharp provides an implementation of IChatClient.
+            AzureOpenAIClient azureClient = new AzureOpenAIClient(
+                      new Uri(settings.Endpoint),
+                      new AzureKeyCredential(settings.ApiKey));
+
+            // The Azure SDK uses the deployment NAME here, not 'gpt-4o'.
+            return azureClient.GetChatClient(settings.Deployment)
+                      .AsIChatClient();
+          });
+
+
+      // STEP 8: Add the Microsoft Foundry Claude registration.
+      services.AddKeyedSingleton<IChatClient>(
+          "FoundryClaude",
+          (provider, key) =>
+          {
+            // Read Claude-specific settings from DI.
+            FoundryClaudeSettings settings = provider
+                      .GetRequiredService<IOptions<FoundryClaudeSettings>>()
+                      .Value;
+
+            // Authenticate against our Foundry resource using its key.
+            // ResourceName must be the Foundry parent resource name.
+            var credentials = new AnthropicFoundryApiKeyCredentials(
+                      settings.ApiKey,
+                      settings.ResourceName);
+
+            // The SDK handles Claude's Anthropic Messages protocol.
+            var claudeClient = new AnthropicFoundryClient(credentials);
+
+            // Adapt the deployed Claude model to IChatClient.
+            // Use the deployment NAME.
+            return claudeClient.AsIChatClient(settings.Deployment);
+          });
+
+      // STEP 9: Register the service that selects the AI provider.
       // AIChatClientProvider retrieves the matching keyed IChatClient
       // based on the AI:Provider setting in appsettings.json.
       services.AddScoped<IAIChatClientProvider, AIChatClientProvider>();

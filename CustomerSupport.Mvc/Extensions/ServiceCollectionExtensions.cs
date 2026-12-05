@@ -100,6 +100,13 @@ namespace CustomerSupport.Mvc.Extensions
             // Keep the previously added AI service registration.
             services.AddScoped<ITicketAIApi, TicketAIApi>();
 
+            // Chapter 5.1: MVC wrappers around the existing conversation and memory APIs.
+            services.AddScoped<IAIConversationsApi, AIConversationsApi>();
+            services.AddScoped<IAIUserMemoryApi, AIUserMemoryApi>();
+
+            // Chapter 5.2: separate MVC service for the SSE conversation endpoint.
+            services.AddScoped<IAIConversationStreamingApi, AIConversationStreamingApi>();
+
             return services;
         }
     }

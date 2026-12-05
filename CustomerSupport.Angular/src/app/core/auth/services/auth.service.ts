@@ -26,6 +26,17 @@ export class AuthService {
   role = computed<Role | null>(() => this.user()?.role ?? null);
   authenticated = computed(() => !!this.state()?.accessToken);
   accessToken(): string | null { return this.state()?.accessToken ?? null; }
+  // Used by fetch-based SSE streaming, which bypasses the HTTP interceptor.
+  // Refresh shortly BEFORE an expiring JWT would interrupt a live stream.
+  accessTokenExpiresSoon(seconds = 60): boolean {
+    const expiration = this.state()?.accessTokenExpiresAt;
+    if (!expiration) {
+      return false;
+    }
+    const expiresAt = Date.parse(expiration);
+    return Number.isFinite(expiresAt) && expiresAt <= Date.now() + seconds * 1000;
+  }
+
   refreshToken(): string | null { return this.state()?.refreshToken ?? null; }
   login(email: string, password: string): Observable<AuthResponse> {
     return this.api.post<AuthResponse>('api/auth/login', { email, password }).pipe(tap(response => this.save(response)));

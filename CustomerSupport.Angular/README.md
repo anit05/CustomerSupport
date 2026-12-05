@@ -110,3 +110,19 @@ Using the uploaded `CustomerSupport.Mvc(1).zip` as reference, the Angular source
 **Validation:** The Angular 21 compiler (`ngc -p tsconfig.app.json --noEmit`) and the structural checks both passed. A full `ng build` could not run in this Linux environment because the uploaded `node_modules` came from Windows and contain Windows-only esbuild binaries; network access was unavailable to install the Linux binary. The ZIP intentionally omits `node_modules`; use `npm install` on your Windows machine before `npm run build`.
 
 **Note:** Bootstrap's final appearance also depends on the same fonts, browser sizing, and content values as your MVC app. Matching structure and styling do not imply screenshot-level pixel equality in every viewport.
+
+## November 2026 update: Chapter 5.1 + 5.2 AI Conversations (normal + streaming)
+
+This version now includes **AI Conversations** and **AI Memory** in the Resources menu for authenticated users.
+The attached source archive previously did not contain the Chapter 5.1 conversation feature, so both the normal chat workflow and the new SSE streaming workflow have been added. They share the same conversation history in SQL Server. The original Ticket AI Assistant remains untouched.
+
+See [CHAPTER_5_2_ANGULAR_STREAMING_README.md](CHAPTER_5_2_ANGULAR_STREAMING_README.md) for files changed, required API endpoints, `fetch` / JWT streaming behavior, step-by-step testing, and run instructions.
+
+**API requirement:** Run the separate ASP.NET Core `AIConversationStreamingController` with
+`POST /api/ai/conversations/{conversationId}/stream` returning custom SSE events
+`started`, `text-chunk`, `completed`, and `error`. Continue using the existing non-streaming
+conversation endpoints. Ensure the API allows the Angular dev server's origin via CORS.
+
+**Local validation:** Angular compiler (`ngc -p tsconfig.app.json --noEmit`) and
+`npm run verify:structure` passed. The full build requires `npm install` on the target
+machine because the uploaded original `node_modules` contained Windows-only native binaries.

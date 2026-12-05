@@ -19,14 +19,11 @@ namespace CustomerSupport.Mvc.Filters
             if (httpContext.User.Identity?.IsAuthenticated == true)
             {
                 // Load server-side session information.
-                await httpContext.Session.LoadAsync(
-                    httpContext.RequestAborted);
+                await httpContext.Session.LoadAsync(httpContext.RequestAborted);
 
-                string? accessToken =
-                    httpContext.Session.GetString("Api.Access");
+                string? accessToken = httpContext.Session.GetString("Api.Access");
 
-                string? refreshToken =
-                    httpContext.Session.GetString("Api.Refresh");
+                string? refreshToken = httpContext.Session.GetString("Api.Refresh");
 
                 // When both tokens are missing, the old MVC login
                 // cannot be used to authenticate Web API requests.

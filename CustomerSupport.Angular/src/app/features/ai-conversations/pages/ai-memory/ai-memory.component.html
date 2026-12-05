@@ -1,0 +1,68 @@
+<div class="d-flex align-items-center justify-content-between gap-3 flex-wrap mb-4">
+  <div>
+    <h1 class="h2 fw-bold mb-1"><i class="bi bi-journal-check text-primary me-2"></i>AI Memory</h1>
+    <p class="text-secondary mb-0">Save preferences that can be reused across your AI conversations.</p>
+  </div>
+  <a class="btn btn-outline-primary" routerLink="/ai/conversations"><i class="bi bi-chat-dots me-2"></i>AI Conversations</a>
+</div>
+<app-notice [message]="error()" />
+<app-notice [message]="success()" kind="success" />
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3">Save or update a preference</h2>
+        <form (ngSubmit)="save()">
+          <div class="mb-3">
+            <label for="memoryKey" class="form-label fw-semibold">Preference key</label>
+            <input class="form-control" id="memoryKey" name="memoryKey" [(ngModel)]="memoryKey" maxlength="80"
+                   placeholder="e.g. preferred_language" [disabled]="saving()" required>
+          </div>
+          <div class="mb-3">
+            <label for="memoryValue" class="form-label fw-semibold">Preference value</label>
+            <textarea class="form-control" id="memoryValue" name="memoryValue" [(ngModel)]="memoryValue"
+                      rows="3" maxlength="1000" placeholder="e.g. Explain concepts using simple English" [disabled]="saving()" required></textarea>
+          </div>
+          <div class="form-check mb-4">
+            <input class="form-check-input" type="checkbox" id="allowInChat" name="allowInChat"
+                   [(ngModel)]="allowInChat" [disabled]="saving()">
+            <label class="form-check-label" for="allowInChat">Allow this preference in future AI conversations</label>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary" [disabled]="saving()">Save preference</button>
+            <button type="button" class="btn btn-outline-secondary" (click)="clearForm()" [disabled]="saving()">Clear</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="card border-0 shadow-sm rounded-4">
+      <div class="card-header bg-white p-4 border-bottom"><h2 class="h5 fw-bold mb-0">Saved preferences</h2></div>
+      <div class="card-body p-4">
+        @if (loading()) {
+          <p class="text-secondary">Loading preferences...</p>
+        } @else if (memories().length === 0) {
+          <p class="text-secondary mb-0">You have no saved preferences.</p>
+        } @else {
+          @for (memory of memories(); track memory.memoryKey) {
+            <div class="border-bottom py-3">
+              <div class="d-flex justify-content-between align-items-center gap-3 flex-wrap">
+                <strong class="text-break">{{memory.memoryKey}}</strong>
+                <span class="badge" [class.text-bg-success]="memory.allowInChat" [class.text-bg-secondary]="!memory.allowInChat">
+                  {{memory.allowInChat ? 'Allowed in chat' : 'Not sent to AI'}}
+                </span>
+              </div>
+              <p class="my-2 text-break" style="white-space: pre-wrap;">{{memory.memoryValue}}</p>
+              <p class="small text-secondary mb-2">Expires: {{memory.expiresAtUtc ? (memory.expiresAtUtc | date:'dd MMM yyyy') : 'No expiry'}}</p>
+              <div class="d-flex gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary" (click)="edit(memory)" [disabled]="saving()">Edit</button>
+                <button type="button" class="btn btn-sm btn-outline-danger" (click)="remove(memory.memoryKey)" [disabled]="saving()">Delete</button>
+              </div>
+            </div>
+          }
+        }
+      </div>
+    </div>
+  </div>
+</div>

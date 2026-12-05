@@ -27,6 +27,12 @@ namespace CustomerSupport.Infrastructure.Data
     public DbSet<FAQ> FAQs => Set<FAQ>();
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
 
+    // Add alongside the existing DbSet properties:
+    public DbSet<AIConversation> AIConversations => Set<AIConversation>();
+    public DbSet<AIConversationMessage> AIConversationMessages => Set<AIConversationMessage>();
+    public DbSet<AIUserMemory> AIUserMemories => Set<AIUserMemory>();
+
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
       base.OnModelCreating(modelBuilder);
@@ -46,6 +52,10 @@ namespace CustomerSupport.Infrastructure.Data
       modelBuilder.ApplyConfiguration(new KnowledgeBaseArticleConfiguration());
       modelBuilder.ApplyConfiguration(new FAQConfiguration());
       modelBuilder.ApplyConfiguration(new RefreshTokenConfiguration());
+
+      modelBuilder.ApplyConfiguration(new AIConversationConfiguration());
+      modelBuilder.ApplyConfiguration(new AIConversationMessageConfiguration());
+      modelBuilder.ApplyConfiguration(new AIUserMemoryConfiguration());
 
       // Seed Master Data
       SeedData(modelBuilder);
