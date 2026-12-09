@@ -3,6 +3,7 @@ using CustomerSupport.Application.DTOs.Conversations;
 using CustomerSupport.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CustomerSupport.API.Controllers
 {
@@ -73,6 +74,7 @@ namespace CustomerSupport.API.Controllers
     // Sends a new message to the AI assistant.
     // POST: /api/ai/conversations/{conversationId}/messages
     [HttpPost("{conversationId:guid}/messages")]
+    [EnableRateLimiting("ai-generation")]
     public async Task<ActionResult<ApiResponse<AIChatReplyResponseDTO>>> Send(
             Guid conversationId,
             [FromBody] SendAIMessageRequestDTO request,

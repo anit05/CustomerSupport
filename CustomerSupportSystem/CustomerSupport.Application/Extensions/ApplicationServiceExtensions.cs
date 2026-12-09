@@ -1,4 +1,5 @@
-﻿using CustomerSupport.Application.Interfaces.Services;
+﻿using CustomerSupport.Application.Helpers;
+using CustomerSupport.Application.Interfaces.Services;
 using CustomerSupport.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -38,6 +39,16 @@ namespace CustomerSupport.Application.Extensions
       // Both AIConversationService and AIConversationStreamingService
       // will receive this factory through constructor injection.
       services.AddScoped<AITicketToolFactory>();
+
+
+      services.AddScoped<AIToolApprovalValidator>();
+      services.AddScoped<AIToolApprovalPreparationHelper>();
+      services.AddScoped<IAIToolApprovalService, AIToolApprovalService>();
+      services.AddScoped<IAITicketWriteTools, AITicketWriteTools>();
+      services.AddScoped<AITicketActionToolFactory>();
+      services.AddScoped<IAITicketActionService, AITicketActionService>();
+      services.AddScoped<IAIReportJobService, AIReportJobService>();
+      services.AddScoped<IAIReportGenerator, AIReportGenerator>();
 
       return services;
     }

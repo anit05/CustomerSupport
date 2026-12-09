@@ -32,6 +32,9 @@ namespace CustomerSupport.Infrastructure.Data
     public DbSet<AIConversationMessage> AIConversationMessages => Set<AIConversationMessage>();
     public DbSet<AIUserMemory> AIUserMemories => Set<AIUserMemory>();
 
+    public DbSet<AIToolApproval> AIToolApprovals => Set<AIToolApproval>();
+    public DbSet<AIReportJob> AIReportJobs => Set<AIReportJob>();
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -56,6 +59,10 @@ namespace CustomerSupport.Infrastructure.Data
       modelBuilder.ApplyConfiguration(new AIConversationConfiguration());
       modelBuilder.ApplyConfiguration(new AIConversationMessageConfiguration());
       modelBuilder.ApplyConfiguration(new AIUserMemoryConfiguration());
+
+      modelBuilder.ApplyConfiguration(new AIToolApprovalConfiguration());
+
+      modelBuilder.ApplyConfiguration(new AIReportJobConfiguration());
 
       // Seed Master Data
       SeedData(modelBuilder);

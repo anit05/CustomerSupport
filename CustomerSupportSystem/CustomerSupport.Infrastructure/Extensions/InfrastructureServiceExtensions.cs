@@ -1,10 +1,12 @@
 ﻿using CustomerSupport.Application.Interfaces.Authentication;
 using CustomerSupport.Application.Interfaces.Files;
 using CustomerSupport.Application.Interfaces.Repositories;
+using CustomerSupport.Application.Interfaces.Services;
 using CustomerSupport.Infrastructure.Authentication;
 using CustomerSupport.Infrastructure.Data;
 using CustomerSupport.Infrastructure.Files;
 using CustomerSupport.Infrastructure.Repositories;
+using CustomerSupport.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -53,6 +55,9 @@ namespace CustomerSupport.Infrastructure.Extensions
          AIConversationMessageRepository>();
       services.AddScoped<IAIUserMemoryRepository, AIUserMemoryRepository>();
 
+      services.AddScoped<IAIToolApprovalRepository, AIToolApprovalRepository>();
+      services.AddScoped<IDatabaseTransactionService, DatabaseTransactionService>();
+      services.AddScoped<IAIReportJobRepository, AIReportJobRepository>();
       return services;
     }
   }

@@ -1,8 +1,10 @@
 using CustomerSupport.API.Azure;
+using CustomerSupport.API.BackgroundServices;
 using CustomerSupport.API.Extensions;
 using CustomerSupport.API.FoundryClaude;
 using CustomerSupport.API.Streaming;
 using CustomerSupport.API.ToolCalling;
+using CustomerSupport.Application.Configurations;
 using CustomerSupport.Application.Extensions;
 using CustomerSupport.Infrastructure.Extensions;
 using Serilog;
@@ -106,6 +108,16 @@ namespace CustomerSupport.API
       // Register the configured AI provider behind IChatClient.
       builder.Services.AddAIProviderSetup(builder.Configuration);
 
+        builder.Services.AddOptions<AIJobSettings>()
+      .Bind(builder.Configuration.GetSection(AIJobSettings.SectionName))
+      .Validate(x => x.DailyQuota > 0 && x.MaxOutstandingJobs > 0,
+          "AI job limits must be positive.")
+      .ValidateOnStart();
+
+        builder.Services.AddHostedService<AIReportJobWorker>();
+        builder.Services.AddAIRateLimiting();
+
+
       var app = builder.Build();
 
       // Expose OpenAPI and Swagger UI only in Development.
@@ -175,7 +187,7 @@ namespace CustomerSupport.API
       // UseAuthorization must come after UseAuthentication
       // because authorization needs to know the authenticated User.
       app.UseAuthorization();
-
+      app.UseRateLimiter();
       app.MapControllers();
 
       app.Run();
