@@ -88,6 +88,11 @@ namespace CustomerSupport.API.ExceptionHandling
           message = "The data was modified by another request. Please try again.";
           break;
 
+        case AIJobQuotaExceededException quotaException:
+          statusCode = StatusCodes.Status429TooManyRequests;
+          message = quotaException.Message;
+          break;
+
         // Handles all other unexpected exceptions
         // that are not specifically handled above.
         default:

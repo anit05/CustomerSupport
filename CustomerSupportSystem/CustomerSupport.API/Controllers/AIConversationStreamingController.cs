@@ -3,6 +3,7 @@ using CustomerSupport.Application.DTOs.Conversations;
 using CustomerSupport.Application.Interfaces.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace CustomerSupport.API.Controllers
 {
@@ -30,6 +31,7 @@ namespace CustomerSupport.API.Controllers
     // Streams an AI reply within an existing conversation.
     // POST: /api/ai/conversations/{conversationId}/stream
     [HttpPost("{conversationId:guid}/stream")]
+    [EnableRateLimiting("ai-generation")]
     public async Task StreamReply(
         Guid conversationId,
         [FromBody] SendAIMessageRequestDTO request,
