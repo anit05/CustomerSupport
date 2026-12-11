@@ -62,6 +62,20 @@
     }
 
     <p class="text-uppercase text-white-50 small fw-bold mt-3 mb-1 px-3">AI assistant</p>
+    @if (role is "Customer" or "SupportExecutive" or "Administrator")
+    {
+        <a href="/ai/ticket-actions"
+           class="nav-link d-flex align-items-center gap-3 px-3 py-3 rounded-3 @(path.StartsWith("/ai/ticket-actions", StringComparison.OrdinalIgnoreCase) ? "active shadow-sm" : "text-white")">
+            <i class="bi bi-shield-check fs-5" aria-hidden="true"></i>AI Ticket Actions
+        </a>
+    }
+    @if (role == "Administrator")
+    {
+        <a href="/ai/jobs"
+           class="nav-link d-flex align-items-center gap-3 px-3 py-3 rounded-3 @(path.StartsWith("/ai/jobs", StringComparison.OrdinalIgnoreCase) ? "active shadow-sm" : "text-white")">
+            <i class="bi bi-file-earmark-bar-graph fs-5" aria-hidden="true"></i>AI Report Jobs
+        </a>
+    }
     <a href="/ai/conversations"
        class="nav-link d-flex align-items-center gap-3 px-3 py-3 rounded-3 @(path.StartsWith("/ai/conversations", StringComparison.OrdinalIgnoreCase) ? "active shadow-sm" : "text-white")">
         <i class="bi bi-chat-square-text fs-5" aria-hidden="true"></i>Conversations

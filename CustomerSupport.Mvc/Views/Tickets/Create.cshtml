@@ -2,6 +2,10 @@
 @{ViewData["Title"]="Create ticket";}
 <div class="row justify-content-center"><div class="col-xl-9">
 <div class="d-flex justify-content-between align-items-center mb-4"><div><h1 class="h2 fw-bold mb-1">Create support ticket</h1><p class="text-secondary mb-0">Tell us which product needs attention and describe your issue.</p></div><a href="/tickets/my" class="btn btn-outline-secondary">My tickets</a></div>
+<div class="alert alert-primary d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <span>Prefer to describe your issue in natural language? Review an AI-prepared ticket before creating it.</span>
+    <a href="/ai/ticket-actions" class="btn btn-outline-primary btn-sm">Create with AI</a>
+</div>
 <div class="card shadow-sm border-0 rounded-4"><div class="card-body p-4 p-lg-5">
 <form method="post" action="/tickets/new">@Html.AntiForgeryToken()<div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
     <h2 class="h5 fw-bold mb-3"><span class="text-primary me-2">01</span>Request details</h2>

@@ -58,6 +58,20 @@
 
     <div class="d-flex flex-wrap align-items-center gap-2">
 
+        @if (Model.IsAdmin || Model.IsSupport)
+        {
+            <a href="/ai/ticket-actions?ticketId=@t.Id" class="btn btn-outline-primary btn-sm">
+                @(Model.IsAdmin ? "Assign with AI" : "Change priority with AI")
+            </a>
+        }
+
+        @if (Model.IsAdmin)
+        {
+            <a href="/ai/jobs?ticketId=@t.Id" class="btn btn-primary btn-sm">
+                <i class="bi bi-file-earmark-bar-graph me-1" aria-hidden="true"></i>Generate AI report
+            </a>
+        }
+
         <!-- AI Assistant: Available only to support staff. -->
         @if (Model.IsAdmin || Model.IsSupport)
         {

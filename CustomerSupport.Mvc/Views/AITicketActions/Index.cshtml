@@ -1,0 +1,132 @@
+@model AITicketActionsPage
+@{
+    ViewData["Title"] = "AI Ticket Actions";
+    var customer = User.IsInRole("Customer");
+    var executive = User.IsInRole("SupportExecutive");
+    var taskLabel = customer ? "Create a support ticket" : executive ? "Change ticket priority" : "Assign a support ticket";
+    var example = customer
+        ? "Create a high-priority support ticket for ECommerce Application because my payment was deducted twice. Use Payment Issue as the category."
+        : executive
+            ? "Change the priority of ticket 104 to High because the customer has been waiting for three days."
+            : "Assign ticket 104 to Rahul.";
+    var ticketsUrl = customer ? "/tickets/my" : executive ? "/support/tickets" : "/admin/tickets";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <p class="text-primary fw-semibold small text-uppercase mb-1">AI assistant / Human approval</p>
+        <h1 class="h2 fw-bold mb-2">AI Ticket Actions</h1>
+        <p class="text-secondary mb-0">Describe what you want to do, review the proposal, and decide whether to execute it.</p>
+    </div>
+    <a href="@ticketsUrl" class="btn btn-outline-secondary">View tickets</a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="card h-100 border-0 shadow-sm rounded-4"><div class="card-body p-3"><span class="text-primary small fw-bold">01 / REQUEST</span><h2 class="h6 fw-bold mt-2">Describe the action</h2><p class="small text-secondary mb-0">AI prepares the ticket operation from your instruction.</p></div></div></div>
+    <div class="col-md-4"><div class="card h-100 border-0 shadow-sm rounded-4"><div class="card-body p-3"><span class="text-primary small fw-bold">02 / REVIEW</span><h2 class="h6 fw-bold mt-2">Check the saved proposal</h2><p class="small text-secondary mb-0">No ticket is created or modified at this stage.</p></div></div></div>
+    <div class="col-md-4"><div class="card h-100 border-0 shadow-sm rounded-4"><div class="card-body p-3"><span class="text-primary small fw-bold">03 / DECIDE</span><h2 class="h6 fw-bold mt-2">Approve or reject</h2><p class="small text-secondary mb-0">The API revalidates the action before execution.</p></div></div></div>
+</div>
+
+<div class="row g-4 align-items-start">
+    <div class="col-xl-5">
+        <section class="card border-0 shadow-sm rounded-4">
+            <div class="card-body p-4">
+                <h2 class="h5 fw-bold mb-1">@taskLabel</h2>
+                <p class="text-secondary small mb-3">Enter one complete instruction. Previous requests are not remembered by the AI.</p>
+                @if (!string.IsNullOrWhiteSpace(Model.Feedback))
+                {
+                    <div class="alert alert-info text-break" role="status">@Model.Feedback</div>
+                }
+                <form method="post" action="/ai/ticket-actions" id="aiTicketActionForm">
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                    <label asp-for="Message" class="form-label fw-semibold">Your instruction</label>
+                    <textarea asp-for="Message" class="form-control rounded-3" rows="6" maxlength="2000" required placeholder="Describe the complete ticket operation..."></textarea>
+                    <span asp-validation-for="Message" class="text-danger small"></span>
+                    <p class="form-text mb-3">Do not include passwords, card details or other unnecessary sensitive information.</p>
+                    <div class="bg-body-tertiary border rounded-3 p-3 mb-3">
+                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                            <span class="small fw-semibold">Example instruction</span>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="useTicketExample">Use example</button>
+                        </div>
+                        <p class="small text-secondary mb-0" id="ticketActionExample">@example</p>
+                        @if (!customer)
+                        {
+                            <p class="small text-secondary mt-2 mb-0">Replace the example ticket ID@(executive ? "" : " and executive name") with actual values.</p>
+                        }
+                    </div>
+                    <button type="submit" class="btn btn-primary w-100 rounded-3" id="processTicketAction">Prepare proposal</button>
+                    <p class="small text-secondary mt-2 mb-0" id="ticketActionProgress" role="status" hidden>Preparing your proposal. Please do not submit again.</p>
+                </form>
+            </div>
+        </section>
+        <div class="alert alert-light border mt-3 small mb-0">
+            <strong>Human approval is required.</strong> AI can prepare a request, but only your explicit approval can initiate the ticket operation. Proposals expire after 10 minutes.
+        </div>
+    </div>
+
+    <div class="col-xl-7">
+        @if (Model.SelectedApproval is not null)
+        {
+            @await Html.PartialAsync("_ApprovalDetails", Model.SelectedApproval)
+        }
+        else
+        {
+            <section class="card border-0 shadow-sm rounded-4 mb-4">
+                <div class="card-body p-4 text-center">
+                    <h2 class="h5 fw-bold">Review a proposal</h2>
+                    <p class="text-secondary mb-0">Prepare a new proposal or select a request from your approval history to inspect its details.</p>
+                </div>
+            </section>
+        }
+        <section class="card border-0 shadow-sm rounded-4" id="approval-history">
+            <div class="card-body p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+                    <div>
+                        <h2 class="h5 fw-bold mb-1">Your approval history</h2>
+                        <p class="small text-secondary mb-0">Recent proposals belonging to your account.</p>
+                    </div>
+                    <a asp-controller="AITicketActions" asp-action="Index" asp-route-approvalId="@(Model.SelectedApproval?.ApprovalId)" class="btn btn-outline-secondary btn-sm">Refresh</a>
+                </div>
+                @if (!string.IsNullOrWhiteSpace(Model.LoadError))
+                {
+                    <div class="alert alert-warning text-break" role="alert">@Model.LoadError</div>
+                }
+                @if (Model.Approvals.Count == 0 && string.IsNullOrWhiteSpace(Model.LoadError))
+                {
+                    <p class="text-secondary mb-0">No approval requests yet.</p>
+                }
+                @foreach (var approval in Model.Approvals)
+                {
+                    var status = approval.DisplayStatus;
+                    var statusClass = status switch
+                    {
+                        "Pending" => "text-bg-warning",
+                        "Executed" => "text-bg-success",
+                        "Rejected" => "text-bg-danger",
+                        _ => "text-bg-secondary"
+                    };
+                    var selected = Model.SelectedApproval?.ApprovalId == approval.ApprovalId;
+                    <article class="border rounded-3 p-3 mb-2 @(selected ? "border-primary" : "")">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+                            <div class="text-break">
+                                <h3 class="h6 fw-semibold mb-1">@approval.ActionLabel</h3>
+                                @if (approval.TicketId.HasValue)
+                                {
+                                    <span class="small text-secondary">Ticket #@approval.TicketId · </span>
+                                }
+                                <time class="small text-secondary">@approval.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm") UTC</time>
+                            </div>
+                            <span class="badge @statusClass">@status</span>
+                        </div>
+                        <a asp-controller="AITicketActions" asp-action="Index" asp-route-approvalId="@approval.ApprovalId" class="btn btn-sm @(selected ? "btn-primary" : "btn-outline-primary") mt-2" aria-current="@(selected ? "true" : "false")">@(status == "Pending" ? "Review proposal" : "View details")</a>
+                    </article>
+                }
+            </div>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/ai-ticket-actions.js" asp-append-version="true"></script>
+}

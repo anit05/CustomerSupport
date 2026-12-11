@@ -66,3 +66,31 @@
 .ai-memory-empty { padding: 55px 15px; }
 @media (max-width: 991.98px) { .ai-chat-layout { grid-template-columns: 1fr; min-height: auto; } .ai-conversation-sidebar { border-right: none; border-bottom: 1px solid var(--ai-line); } .ai-conversation-list { display: flex; gap: 5px; overflow-x: auto; overflow-y: hidden; padding: 8px; max-height: none; } .ai-conversation-link { flex: 0 0 220px; } .ai-sidebar-footer { display: none; } .ai-chat-history { height: 390px; } }
 @media (max-width: 575.98px) { .ai-sidebar-head { padding: 18px 15px; } .ai-chat-header { padding: 15px; } .ai-chat-history { padding: 22px 13px; height: 420px; } .ai-chat-composer { padding: 15px; } .ai-message { max-width: 96%; gap: 7px; } .ai-message-avatar { flex-basis: 27px; width: 27px; height: 27px; } .ai-message-content { padding: 12px 13px; } .ai-composer-help { max-width: 180px; } }
+
+/* Chapter 5.5: AI Report Jobs — scoped workspace styles. */
+.report-jobs .jobs-hero { display:flex; justify-content:space-between; align-items:center; gap:1.5rem; flex-wrap:wrap; padding:clamp(1.25rem,3vw,2rem); color:#fff; background:linear-gradient(120deg,#26365e,#4c45a9); border-radius:18px; box-shadow:0 10px 26px rgba(36,43,99,.13); }
+.report-jobs .jobs-hero p { max-width:700px; color:#e3e5ff; font-size:.92rem; line-height:1.6; }
+.jobs-eyebrow { font-size:.7rem; font-weight:750; letter-spacing:.13em; color:#d5d7ff; }
+.jobs-card,.jobs-stat { background:#fff; border:1px solid #e1e5ee; border-radius:16px; box-shadow:0 3px 14px rgba(30,41,80,.04); }
+.jobs-stat { padding:1rem; display:flex; flex-direction:column; gap:.4rem; min-height:132px; }
+.jobs-stat > span:not(.jobs-stat-icon) { color:#526079; font-size:.8rem; font-weight:600; }
+.jobs-stat strong { font-size:1.65rem; line-height:1.2; color:#202c46; }
+.jobs-stat-icon { display:inline-flex; align-items:center; justify-content:center; width:38px; height:38px; border-radius:11px; background:#eeecff; color:#5149d8; font-size:1.15rem; }
+.jobs-stat-blue { background:#e9f1ff; color:#2959a6; }.jobs-stat-green { background:#e1f5e9; color:#217344; }.jobs-stat-gray { background:#edf0f5; color:#536176; }
+.jobs-step { display:flex; gap:12px; align-items:flex-start; margin-bottom:1rem; }
+.jobs-step > span { display:grid; place-items:center; width:25px; height:25px; flex:0 0 25px; background:#eeecff; color:#4f46c5; font-size:.75rem; font-weight:700; border-radius:50%; }
+.jobs-step strong,.jobs-step small { display:block; font-size:.83rem; }.jobs-step small { color:#66738a; font-size:.77rem; margin-top:3px; }
+.jobs-note { padding:1rem; background:#f5f6fd; border:1px solid #e6e8f7; border-radius:10px; font-size:.8rem; color:#485879; line-height:1.6; }
+.jobs-table thead th { padding:12px 14px; background:#f8f9fc; color:#526079; font-weight:650; font-size:.72rem; text-transform:uppercase; letter-spacing:.03em; white-space:nowrap; }
+.jobs-table td { padding:15px 14px; border-color:#edf0f5; font-size:.86rem; }.jobs-table tr:last-child td { border-bottom:0; }
+.jobs-model { max-width:170px; overflow-wrap:anywhere; min-width:95px; }
+.job-status { display:inline-flex; align-items:center; gap:6px; padding:5px 9px; border-radius:999px; font-size:.75rem; font-weight:700; white-space:nowrap; }
+.job-dot { width:7px; height:7px; border-radius:50%; background:currentColor; }
+.job-queued { background:#fff1d6; color:#815300; }.job-running { background:#e6eeff; color:#254e9a; }.job-completed { background:#e0f4e8; color:#20653b; }.job-failed { background:#fde7e7; color:#a12828; }.job-cancelled { background:#e9edf3; color:#4c586e; }
+.jobs-empty { padding:3rem 1.5rem; text-align:center; color:#65738b; }.jobs-empty h3 { color:#27344f; }
+.jobs-processing { display:flex; align-items:center; gap:12px; padding:14px; background:#f0f3ff; border:1px solid #e4e8fa; border-radius:10px; color:#3a4b78; }
+.jobs-metadata { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; padding-top:1rem; border-top:1px solid #edf0f5; }.jobs-metadata span,.jobs-metadata strong { display:block; }.jobs-metadata span { font-size:.75rem; color:#627087; margin-bottom:4px; }.jobs-metadata strong { font-size:.87rem; color:#26334b; font-weight:600; }.jobs-wrap { overflow-wrap:anywhere; }
+.jobs-report { font-size:.92rem; line-height:1.75; overflow-wrap:anywhere; }.jobs-report h3 { margin:1.65rem 0 .65rem; padding-bottom:.45rem; border-bottom:1px solid #e7eaf2; color:#303b6d; }.jobs-report h3:first-child { margin-top:0; }.jobs-report p { margin:0 0 .65rem; white-space:pre-wrap; }.jobs-report-bullet { display:list-item; list-style-type:disc; margin-left:1.2rem!important; }
+.jobs-usage dt { font-size:.76rem; color:#627087; font-weight:600; }.jobs-usage dd { margin:.25rem 0 1rem; font-weight:650; overflow-wrap:anywhere; font-size:.95rem; }
+@media(max-width:575px){.jobs-metadata{grid-template-columns:1fr}.jobs-stat{min-height:116px;padding:.8rem}.report-jobs .jobs-hero a{width:100%}.jobs-table td{padding:12px}.jobs-report{padding:1rem!important}}
+@media print{.report-jobs .jobs-hero,.report-jobs #jobRefreshControls,.report-jobs button,.report-jobs form{display:none!important}.report-jobs .jobs-card{box-shadow:none;border-color:#ddd}.report-jobs .jobs-report{color:#000}}
