@@ -108,15 +108,17 @@ namespace CustomerSupport.API
       // Register the configured AI provider behind IChatClient.
       builder.Services.AddAIProviderSetup(builder.Configuration);
 
-        builder.Services.AddOptions<AIJobSettings>()
-      .Bind(builder.Configuration.GetSection(AIJobSettings.SectionName))
-      .Validate(x => x.DailyQuota > 0 && x.MaxOutstandingJobs > 0,
-          "AI job limits must be positive.")
-      .ValidateOnStart();
+      builder.Services.AddOptions<AIJobSettings>()
+    .Bind(builder.Configuration.GetSection(AIJobSettings.SectionName))
+    .Validate(x => x.DailyQuota > 0 && x.MaxOutstandingJobs > 0,
+        "AI job limits must be positive.")
+    .ValidateOnStart();
 
-        builder.Services.AddHostedService<AIReportJobWorker>();
-        builder.Services.AddAIRateLimiting();
+      builder.Services.AddHostedService<AIReportJobWorker>();
+      builder.Services.AddAIRateLimiting();
 
+      // Configure the selected Vector Store and register its repository.
+      builder.Services.AddVectorStoreSetup(builder.Configuration);
 
       var app = builder.Build();
 

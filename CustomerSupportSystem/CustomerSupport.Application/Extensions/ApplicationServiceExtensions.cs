@@ -54,18 +54,7 @@ namespace CustomerSupport.Application.Extensions
       // Register the Embedding Application Service.
       services.AddScoped<IAIEmbeddingService, AIEmbeddingService>();
 
-      // Register the in-memory search index as a Singleton.
-      // The same index object will be shared across all HTTP requests
-      // throughout the lifetime of the application.
-      // This allows one request to store the question Embeddings
-      // and subsequent requests to retrieve them.
-      services.AddSingleton<InMemorySemanticSearchIndex>();
-
-      // Register the Semantic Search Service as a Scoped service.
-      // A separate service instance will be created for each HTTP request.
-      // Each service instance will use the same Singleton search index.
-      services.AddScoped<ISemanticSearchService, SemanticSearchService>();
-
+      services.AddScoped<ISemanticSearchService, VectorStoreSemanticSearchService>();
 
       return services;
     }

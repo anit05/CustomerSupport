@@ -2,12 +2,26 @@
 {
   public sealed class SemanticSearchResultDTO
   {
-    // Represents the original question stored in our application.
+    // Unique identifier of the Vector Record.
+    public Guid Id { get; set; }
+
+    // Primary key of the original SQL Server record.
+    public int SourceId { get; set; }
+
+    // Name of the original SQL Server table.
+    public string SourceTable { get; set; } = string.Empty;
+
+    // Business category of the matching record.
+    public string Category { get; set; } = string.Empty;
+
+    // FAQ Question or Knowledge Base Article Title.
+    public string Title { get; set; } = string.Empty;
+
+    // FAQ Answer or Knowledge Base Article Content.
     public string Content { get; set; } = string.Empty;
 
-    // Represents the similarity score calculated by comparing
-    // the question Embedding with the customer's query Embedding.
-    // A higher score generally indicates a more relevant question.
+    // Cosine Similarity score between the Query Embedding
+    // and the stored Embedding.
     public double Score { get; set; }
   }
 }
