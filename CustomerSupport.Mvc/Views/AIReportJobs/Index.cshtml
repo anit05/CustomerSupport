@@ -1,0 +1,101 @@
+@model AIReportJobsPage
+@{
+    ViewData["Title"] = "AI Report Jobs";
+    var active = Model.Jobs.Count(x => x.IsActive);
+    var completed = Model.Jobs.Count(x => x.Status == "Completed");
+    var stopped = Model.Jobs.Count(x => x.Status is "Failed" or "Cancelled");
+}
+<div class="ai-page report-jobs">
+    <header class="jobs-hero mb-4">
+        <div>
+            <div class="jobs-eyebrow">ADMINISTRATOR WORKSPACE / AI</div>
+            <h1 class="h2 fw-bold mt-2 mb-2">AI Report Jobs</h1>
+            <p class="mb-0">Generate detailed ticket investigation reports in the background. Track every request, review the results and stay in control.</p>
+        </div>
+        <a href="/admin/tickets" class="btn btn-light text-nowrap"><i class="bi bi-ticket-detailed me-2" aria-hidden="true"></i>Browse tickets</a>
+    </header>
+    <div class="row g-3 mb-4" aria-label="Current page summary">
+        <div class="col-6 col-lg-3"><div class="jobs-stat"><span class="jobs-stat-icon"><i class="bi bi-list-task" aria-hidden="true"></i></span><span>Jobs on this page</span><strong>@(Model.LoadError is null ? Model.Jobs.Count.ToString() : "—")</strong></div></div>
+        <div class="col-6 col-lg-3"><div class="jobs-stat"><span class="jobs-stat-icon jobs-stat-blue"><i class="bi bi-hourglass-split" aria-hidden="true"></i></span><span>Queued / Running</span><strong>@(Model.LoadError is null ? active.ToString() : "—")</strong></div></div>
+        <div class="col-6 col-lg-3"><div class="jobs-stat"><span class="jobs-stat-icon jobs-stat-green"><i class="bi bi-check2-circle" aria-hidden="true"></i></span><span>Completed</span><strong>@(Model.LoadError is null ? completed.ToString() : "—")</strong></div></div>
+        <div class="col-6 col-lg-3"><div class="jobs-stat"><span class="jobs-stat-icon jobs-stat-gray"><i class="bi bi-slash-circle" aria-hidden="true"></i></span><span>Failed / Cancelled</span><strong>@(Model.LoadError is null ? stopped.ToString() : "—")</strong></div></div>
+    </div>
+    <div class="row g-4 align-items-start">
+        <div class="col-xl-4">
+            <section class="jobs-card p-4">
+                <div class="jobs-stat-icon mb-3"><i class="bi bi-stars" aria-hidden="true"></i></div>
+                <h2 class="h5 fw-bold">New investigation report</h2>
+                <p class="small text-secondary">Choose an existing support ticket. The report will be generated independently of this page.</p>
+                <form action="/ai/jobs" method="post" data-job-form>
+                    @Html.AntiForgeryToken()
+                    <div asp-validation-summary="ModelOnly" class="text-danger small"></div>
+                    <label asp-for="TicketId" class="form-label fw-semibold">Ticket ID</label>
+                    <input asp-for="TicketId" type="number" min="1" max="2147483647" step="1" required class="form-control form-control-lg" placeholder="Enter ticket ID" />
+                    <span asp-validation-for="TicketId" class="small text-danger"></span>
+                    <div class="form-text mb-3">Open a ticket from the <a href="/admin/tickets">ticket list</a> to use its Generate AI report shortcut.</div>
+                    <button type="submit" class="btn btn-primary w-100 py-2"><i class="bi bi-plus-circle me-2" aria-hidden="true"></i>Generate report</button>
+                    <p class="small text-secondary mt-2 mb-0" data-job-submitting hidden role="status">Submitting request… Please do not submit again.</p>
+                </form>
+                <hr class="my-4" />
+                <div class="small fw-semibold mb-3">How it works</div>
+                <div class="jobs-step"><span>1</span><div><strong>Submit</strong><small>Receive a unique Job ID.</small></div></div>
+                <div class="jobs-step"><span>2</span><div><strong>Process</strong><small>AI analyzes ticket information in the background.</small></div></div>
+                <div class="jobs-step"><span>3</span><div><strong>Review</strong><small>Open the report when processing completes.</small></div></div>
+                <div class="jobs-note mt-3"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>Reports are suggestions only. No support ticket is modified.</div>
+            </section>
+        </div>
+        <div class="col-xl-8">
+            <section class="jobs-card overflow-hidden">
+                <div class="d-flex justify-content-between flex-wrap gap-2 p-4 border-bottom align-items-center">
+                    <div><h2 class="h5 fw-bold mb-1">Your job history</h2><p class="small text-secondary mb-0">Newest first · Page @Model.PageNumber · All times UTC</p></div>
+                    <a asp-action="Index" asp-route-pageNumber="@Model.PageNumber" asp-route-ticketId="@Model.TicketId" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Refresh</a>
+                </div>
+                @if (Model.LoadError is not null)
+                {
+                    <div class="p-4"><div class="alert alert-warning mb-0" role="alert">Unable to load job history. @Model.LoadError</div></div>
+                }
+                else if (Model.Jobs.Count == 0)
+                {
+                    <div class="jobs-empty"><i class="bi bi-inbox fs-1" aria-hidden="true"></i><h3 class="h6 fw-bold mt-3">@(Model.PageNumber == 1 ? "No report jobs yet" : "No jobs on this page")</h3><p class="text-secondary small mb-0">@(Model.PageNumber == 1 ? "Submit a ticket ID to generate your first investigation report." : "Go back to the previous page to view your jobs.")</p></div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table jobs-table align-middle mb-0">
+                            <thead><tr><th scope="col">Ticket / Job</th><th scope="col">Status</th><th scope="col">Created (UTC)</th><th scope="col">Model</th><th scope="col"><span class="visually-hidden">Action</span></th></tr></thead>
+                            <tbody>
+                            @foreach (var job in Model.Jobs)
+                            {
+                                <tr>
+                                    <td><a class="fw-semibold text-decoration-none" href="/tickets/@job.TicketId">Ticket #@job.TicketId</a><div class="small text-secondary" title="@job.JobId">@(job.JobId.ToString("N")[..8])…</div></td>
+                                    <td><span class="job-status @job.StatusClass"><span class="job-dot"></span>@job.Status</span></td>
+                                    <td class="small text-nowrap">@job.CreatedAtUtc.ToString("dd MMM yyyy")<div class="text-secondary">@job.CreatedAtUtc.ToString("HH:mm:ss")</div></td>
+                                    <td class="small jobs-model">@(job.Model ?? "—")<div class="text-secondary">@job.Provider</div></td>
+                                    <td class="text-end"><a asp-action="Details" asp-route-id="@job.JobId" class="btn btn-sm btn-outline-primary text-nowrap">@(job.Status == "Completed" ? "View report" : "View job") <i class="bi bi-arrow-right" aria-hidden="true"></i></a></td>
+                                </tr>
+                            }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                <footer class="p-3 border-top d-flex justify-content-between align-items-center flex-wrap gap-2">
+                    <small class="text-secondary">@Model.Jobs.Count shown · Up to @Model.PageSize per page</small>
+                    <div class="d-flex gap-2">
+                        @if (Model.PageNumber > 1)
+                        {
+                            <a asp-action="Index" asp-route-pageNumber="@(Model.PageNumber - 1)" asp-route-ticketId="@Model.TicketId" class="btn btn-sm btn-outline-secondary">Previous</a>
+                        }
+                        @if (Model.HasNextPage && Model.PageNumber < int.MaxValue / Model.PageSize)
+                        {
+                            <a asp-action="Index" asp-route-pageNumber="@(Model.PageNumber + 1)" asp-route-ticketId="@Model.TicketId" class="btn btn-sm btn-outline-secondary">Next</a>
+                        }
+                    </div>
+                </footer>
+            </section>
+            <p class="small text-secondary mt-3 mb-0"><i class="bi bi-info-circle me-1" aria-hidden="true"></i>Open a job to monitor its live status. Counts reflect the current history page, not the entire database.</p>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/js/ai-report-jobs.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,127 @@
+@model AIToolApproval
+@{
+    var status = Model.DisplayStatus;
+    var statusClass = status switch
+    {
+        "Pending" => "text-bg-warning",
+        "Executed" => "text-bg-success",
+        "Rejected" => "text-bg-danger",
+        _ => "text-bg-secondary"
+    };
+    var allowedRole = Model.Action switch
+    {
+        "CreateTicket" => User.IsInRole("Customer"),
+        "ChangePriority" => User.IsInRole("SupportExecutive"),
+        "AssignTicket" => User.IsInRole("Administrator"),
+        _ => false
+    };
+    bool canDecide = status == "Pending" && allowedRole && Model.ApprovalId != Guid.Empty;
+}
+<section class="card border-0 shadow-sm rounded-4 mb-4" id="approval-details">
+    <div class="card-body p-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+            <div>
+                <p class="text-primary small fw-semibold text-uppercase mb-1">Saved proposal</p>
+                <h2 class="h5 fw-bold mb-1">@Model.ActionLabel</h2>
+                @if (Model.TicketId.HasValue)
+                {
+                    <p class="small text-secondary mb-0">Ticket #@Model.TicketId</p>
+                }
+            </div>
+            <span class="badge @statusClass" id="selectedApprovalStatus">@status</span>
+        </div>
+        <hr />
+        @if (Model.Action == "CreateTicket")
+        {
+            <dl class="row gy-2 mb-0 text-break">
+                <div class="col-12"><dt class="small text-secondary fw-normal">Subject</dt><dd class="fw-semibold mb-1">@(Model.Subject ?? "Not provided")</dd></div>
+                <div class="col-12"><dt class="small text-secondary fw-normal">Product</dt><dd class="fw-semibold mb-1">@(Model.ProductName ?? "Not provided")</dd></div>
+                <div class="col-12"><dt class="small text-secondary fw-normal">Description</dt><dd class="mb-1" style="white-space: pre-wrap">@Model.Description</dd></div>
+                <div class="col-sm-6"><dt class="small text-secondary fw-normal">Category</dt><dd class="fw-semibold mb-1">@(Model.CategoryName ?? "None")</dd></div>
+                <div class="col-sm-6"><dt class="small text-secondary fw-normal">Priority</dt><dd class="fw-semibold mb-1 @(Model.ProposedPriority is "High" or "Critical" ? "text-danger" : "")">@Model.ProposedPriority</dd></div>
+            </dl>
+        }
+        else if (Model.Action == "ChangePriority")
+        {
+            <div class="row g-2 mb-3">
+                <div class="col-6"><div class="bg-warning-subtle rounded-3 p-3 h-100"><div class="small text-secondary">Current priority</div><div class="fw-bold fs-5">@Model.CurrentPriority</div></div></div>
+                <div class="col-6"><div class="bg-primary-subtle rounded-3 p-3 h-100"><div class="small text-secondary">Proposed priority</div><div class="fw-bold fs-5 @(Model.ProposedPriority is "High" or "Critical" ? "text-danger" : "")">@Model.ProposedPriority</div></div></div>
+            </div>
+            <dl class="mb-0 text-break">
+                <dt class="small text-secondary fw-normal">Reason</dt><dd style="white-space: pre-wrap">@Model.Reason</dd>
+                <dt class="small text-secondary fw-normal">Existing category (unchanged)</dt><dd class="mb-0">@(Model.CategoryName ?? "None")</dd>
+            </dl>
+        }
+        else if (Model.Action == "AssignTicket")
+        {
+            <div class="row g-2 mb-3 text-break">
+                <div class="col-6"><div class="bg-body-tertiary rounded-3 p-3 h-100"><div class="small text-secondary">Current assignment</div><div class="fw-bold">@(Model.CurrentAssignee ?? "Unspecified")</div></div></div>
+                <div class="col-6"><div class="bg-primary-subtle rounded-3 p-3 h-100"><div class="small text-secondary">Proposed Support Executive</div><div class="fw-bold">@Model.SupportExecutiveName</div></div></div>
+            </div>
+            <p class="mb-0"><strong>Status:</strong> @Model.CurrentStatus &rarr; @Model.ProposedStatus</p>
+        }
+
+        <div class="small text-secondary mt-3">
+            <div>Created: @Model.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm:ss") UTC</div>
+            <div>Expires: @Model.ExpiresAtUtc.ToString("dd MMM yyyy, HH:mm:ss") UTC</div>
+            @if (Model.DecidedAtUtc.HasValue)
+            {
+                <div>Decided: @Model.DecidedAtUtc.Value.ToString("dd MMM yyyy, HH:mm:ss") UTC</div>
+            }
+        </div>
+        <hr />
+        @if (canDecide)
+        {
+            <p class="fw-semibold mb-2">Do you want to execute this operation?</p>
+            <div class="row g-2" id="ticketDecisionActions" data-expires="@DateTime.SpecifyKind(Model.ExpiresAtUtc, DateTimeKind.Utc).ToString("O")">
+                <div class="col-sm-6">
+                    <form method="post" action="/ai/ticket-actions/decision" class="ticket-decision-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="ApprovalId" value="@Model.ApprovalId" />
+                        <input type="hidden" name="IsApproved" value="true" />
+                        <button type="submit" class="btn btn-success w-100">Approve</button>
+                    </form>
+                </div>
+                <div class="col-sm-6">
+                    <form method="post" action="/ai/ticket-actions/decision" class="ticket-decision-form">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="ApprovalId" value="@Model.ApprovalId" />
+                        <input type="hidden" name="IsApproved" value="false" />
+                        <button type="submit" class="btn btn-outline-secondary w-100">Reject</button>
+                    </form>
+                </div>
+            </div>
+            <p class="small text-secondary mt-2 mb-0" role="status" id="ticketDecisionProgress" hidden></p>
+        }
+        else if (status == "Executed")
+        {
+            <div class="alert alert-success mb-3" role="status"><strong>Operation executed.</strong> The following result was recorded by the Web API.</div>
+            <dl class="row g-2 small mb-3">
+                <div class="col-sm-6"><dt>Ticket number</dt><dd>@Model.ResultTicketNumber</dd></div>
+                <div class="col-sm-6"><dt>Ticket ID</dt><dd>@Model.ResultTicketId</dd></div>
+                <div class="col-sm-6"><dt>Result status</dt><dd>@Model.ResultStatus</dd></div>
+                <div class="col-sm-6"><dt>Result priority</dt><dd>@Model.ResultPriority</dd></div>
+                @if (Model.ResultAssignedToUserId.HasValue)
+                {
+                    <div class="col-12"><dt>Assigned executive ID</dt><dd>@Model.ResultAssignedToUserId</dd></div>
+                }
+            </dl>
+            @if (Model.ResultTicketId is > 0)
+            {
+                <a href="/tickets/@Model.ResultTicketId" class="btn btn-outline-primary">View support ticket</a>
+            }
+        }
+        else if (status == "Rejected")
+        {
+            <div class="alert alert-secondary mb-0" role="status">Proposal rejected. No ticket operation was executed for this proposal.</div>
+        }
+        else if (status == "Expired")
+        {
+            <div class="alert alert-warning mb-0" role="status">This proposal has expired. Prepare a fresh instruction to continue.</div>
+        }
+        else
+        {
+            <div class="alert alert-warning mb-0" role="status">This proposal is not available for a decision with your current account.</div>
+        }
+    </div>
+</section>

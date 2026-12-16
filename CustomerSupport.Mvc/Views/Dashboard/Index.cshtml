@@ -3,6 +3,10 @@
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
     <div><span class="badge text-bg-primary mb-2">@(customer?"Customer workspace":Model.Role=="Administrator"?"Administrator workspace":"Support workspace")</span><h1 class="h2 fw-bold mb-1">Overview</h1><p class="text-secondary mb-0">Your support activity, from the live Customer Support API.</p></div>
     @if(customer){<a href="/tickets/new" class="btn btn-primary px-4"><i class="bi bi-plus-circle me-2"></i>New ticket</a>}
+    @if (Model.Role == "Administrator")
+    {
+        <a href="/ai/jobs" class="btn btn-primary px-4"><i class="bi bi-file-earmark-bar-graph me-2" aria-hidden="true"></i>AI Report Jobs</a>
+    }
 </div>
 @if(Model.CanShowTotals)
 {

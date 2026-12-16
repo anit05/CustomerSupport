@@ -107,6 +107,12 @@ namespace CustomerSupport.Mvc.Extensions
             // Chapter 5.2: separate MVC service for the SSE conversation endpoint.
             services.AddScoped<IAIConversationStreamingApi, AIConversationStreamingApi>();
 
+            // Chapter 5.4: standalone AI ticket actions and human approval.
+            services.AddScoped<IAITicketActionsApi, AITicketActionsApi>();
+
+            // Chapter 5.5: persistent background AI report jobs.
+            services.AddScoped<IAIReportJobsApi, AIReportJobsApi>();
+
             return services;
         }
     }

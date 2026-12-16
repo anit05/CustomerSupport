@@ -1,0 +1,35 @@
+@model AIReportJobDetailsPage
+@{
+    ViewData["Title"] = "AI Report Job";
+}
+<div class="ai-page report-jobs">
+    <a asp-action="Index" class="text-decoration-none small fw-semibold"><i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to AI Report Jobs</a>
+    <header class="jobs-hero my-3 mb-4">
+        <div>
+            <div class="jobs-eyebrow">AI / INVESTIGATION REPORT</div>
+            <h1 class="h2 fw-bold mt-2 mb-2">Report job details</h1>
+            <p class="mb-0">Monitor the background operation and review the investigation report when it is ready.</p>
+        </div>
+        <a asp-action="Index" asp-route-ticketId="@(Model.Job?.TicketId)" class="btn btn-light text-nowrap"><i class="bi bi-plus-lg me-1" aria-hidden="true"></i>New report</a>
+    </header>
+    @if (Model.Job is null)
+    {
+        <div class="jobs-card p-4"><h2 class="h5">Job unavailable</h2><p class="text-secondary">@(Model.LoadError ?? "The requested job could not be loaded.")</p><a asp-action="Details" asp-route-id="@Model.JobId" class="btn btn-outline-primary">Try again</a></div>
+    }
+    else
+    {
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3" id="jobRefreshControls">
+            <span class="small text-secondary" id="jobRefreshMessage" role="status">@(Model.Job.IsActive ? "Live status updates every 5 seconds." : "Final job status.")</span>
+            <div class="d-flex gap-2">
+                <button type="button" id="jobPause" class="btn btn-sm btn-outline-secondary" hidden>Pause live updates</button>
+                <a asp-action="Details" asp-route-id="@Model.JobId" id="jobRefreshNow" class="btn btn-sm btn-outline-secondary"><i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Refresh</a>
+            </div>
+        </div>
+        <div id="jobPanelHost" data-panel-url="@Url.Action("Panel", new { id = Model.JobId })">
+            @await Html.PartialAsync("_JobPanel", Model.Job)
+        </div>
+    }
+</div>
+@section Scripts {
+    <script src="~/js/ai-report-jobs.js" asp-append-version="true"></script>
+}

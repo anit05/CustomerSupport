@@ -1,5 +1,6 @@
 ﻿using CustomerSupport.Application.Helpers;
 using CustomerSupport.Application.Interfaces.Services;
+using CustomerSupport.Application.Models;
 using CustomerSupport.Application.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -49,6 +50,11 @@ namespace CustomerSupport.Application.Extensions
       services.AddScoped<IAITicketActionService, AITicketActionService>();
       services.AddScoped<IAIReportJobService, AIReportJobService>();
       services.AddScoped<IAIReportGenerator, AIReportGenerator>();
+
+      // Register the Embedding Application Service.
+      services.AddScoped<IAIEmbeddingService, AIEmbeddingService>();
+
+      services.AddScoped<ISemanticSearchService, VectorStoreSemanticSearchService>();
 
       return services;
     }

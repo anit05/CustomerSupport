@@ -1,0 +1,99 @@
+@model AIReportJob
+@{
+    var statusText = Model.Status switch
+    {
+        "Queued" => "Your request is waiting for the background worker.",
+        "Running" => "The AI model is preparing your investigation report.",
+        "Completed" => "The report has been generated and saved.",
+        "Failed" => "The report could not be generated successfully.",
+        "Cancelled" => "This job was cancelled. A report will not be published.",
+        _ => "The API returned an unrecognized job status. Refresh to check again."
+    };
+}
+<div data-job-panel data-active="@(Model.IsActive ? "true" : "false")">
+    <section class="jobs-card p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-start flex-wrap gap-3">
+            <div>
+                <div class="small text-secondary mb-2">JOB STATUS</div>
+                <div class="d-flex align-items-center gap-2 flex-wrap"><h2 class="h4 fw-bold mb-0">Ticket #@Model.TicketId</h2><span class="job-status @Model.StatusClass"><span class="job-dot"></span>@Model.Status</span></div>
+                <p class="text-secondary mt-2 mb-0">@statusText</p>
+            </div>
+            <div class="d-flex gap-2 flex-wrap">
+                <a href="/tickets/@Model.TicketId" class="btn btn-outline-secondary btn-sm">Open ticket</a>
+                @if (Model.IsActive)
+                {
+                    <form asp-action="Cancel" asp-route-id="@Model.JobId" method="post" data-job-form data-confirm-cancel="true">
+                        <button type="submit" class="btn btn-outline-danger btn-sm"><i class="bi bi-x-circle me-1" aria-hidden="true"></i>Cancel job</button>
+                        <span class="small text-secondary" data-job-submitting hidden> Cancelling…</span>
+                    </form>
+                }
+            </div>
+        </div>
+        @if (Model.IsActive)
+        {
+            <div class="jobs-processing mt-4"><span class="spinner-border spinner-border-sm text-primary" aria-hidden="true"></span><span class="small">Processing continues on the server even if you leave this page. An exact progress percentage is not available.</span></div>
+        }
+        <div class="jobs-metadata mt-4">
+            <div><span>Job ID</span><strong class="font-monospace jobs-wrap">@Model.JobId</strong></div>
+            <div><span>Submitted (UTC)</span><strong>@Model.CreatedAtUtc.ToString("dd MMM yyyy, HH:mm:ss")</strong></div>
+            <div><span>Started (UTC)</span><strong>@(Model.StartedAtUtc?.ToString("dd MMM yyyy, HH:mm:ss") ?? "Not started")</strong></div>
+            <div><span>Finished (UTC)</span><strong>@(Model.FinishedAtUtc?.ToString("dd MMM yyyy, HH:mm:ss") ?? "—")</strong></div>
+        </div>
+    </section>
+    <div class="row g-4 align-items-start">
+        <div class="col-xl-8">
+            <section class="jobs-card overflow-hidden">
+                <div class="p-4 border-bottom d-flex justify-content-between align-items-center gap-2 flex-wrap"><div><h2 class="h5 fw-bold mb-1">Investigation report</h2><span class="small text-secondary">AI-generated draft · For human review</span></div>
+                    @if (Model.Status == "Completed" && !string.IsNullOrWhiteSpace(Model.Result))
+                    {
+                        <button type="button" class="btn btn-outline-secondary btn-sm" data-copy-report><i class="bi bi-copy me-1" aria-hidden="true"></i>Copy report</button>
+                    }
+                </div>
+                @if (Model.Status == "Completed" && !string.IsNullOrWhiteSpace(Model.Result))
+                {
+                    <article class="jobs-report p-4" id="generatedReport">
+                        @* Render only encoded text. Never use Html.Raw with model output. *@
+                        @foreach (var sourceLine in Model.Result.Split('\n'))
+                        {
+                            var line = sourceLine.Trim();
+                            if (line.StartsWith("# ") || line.StartsWith("## ") || line.StartsWith("### "))
+                            {
+                                <h3 class="h6 fw-bold">@line.TrimStart('#').Trim().Replace("**", "")</h3>
+                            }
+                            else if (line.StartsWith("- ") || line.StartsWith("* "))
+                            {
+                                <p class="jobs-report-bullet">@line[2..].Replace("**", "")</p>
+                            }
+                            else if (!string.IsNullOrWhiteSpace(line))
+                            {
+                                <p>@line.Replace("**", "")</p>
+                            }
+                        }
+                    </article>
+                }
+                else
+                {
+                    <div class="jobs-empty"><i class="bi bi-file-earmark-text fs-1" aria-hidden="true"></i><h3 class="h6 fw-bold mt-3">@(Model.IsActive ? "Report not ready yet" : "No report available")</h3><p class="small text-secondary mb-0">@statusText</p>
+                    @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage) && Model.Status == "Failed")
+                    {
+                        <div class="alert alert-danger mt-3 mb-0 text-break" role="alert">@Model.ErrorMessage</div>
+                    }
+                    </div>
+                }
+                <div class="jobs-note rounded-0 border-0 border-top"><i class="bi bi-info-circle me-2" aria-hidden="true"></i>Verify AI suggestions against actual ticket evidence. This feature does not execute refunds, send replies or update tickets.</div>
+            </section>
+        </div>
+        <div class="col-xl-4">
+            <section class="jobs-card p-4">
+                <h2 class="h5 fw-bold mb-3">AI usage</h2>
+                <dl class="jobs-usage mb-0">
+                    <dt>Provider</dt><dd>@(Model.Provider ?? "Not available")</dd>
+                    <dt>Model</dt><dd>@(Model.Model ?? "Not available")</dd>
+                    <dt>Input tokens</dt><dd>@(Model.InputTokens?.ToString("N0") ?? "Not reported")</dd>
+                    <dt>Output tokens</dt><dd>@(Model.OutputTokens?.ToString("N0") ?? "Not reported")</dd>
+                </dl>
+                <p class="small text-secondary border-top pt-3 mb-0">Token counts appear when reported by the AI provider. A missing value is not zero usage.</p>
+            </section>
+        </div>
+    </div>
+</div>
